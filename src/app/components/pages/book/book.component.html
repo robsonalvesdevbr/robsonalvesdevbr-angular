@@ -48,7 +48,7 @@
         >
           @for (
             publishName of publishNameList | enumToArray | sortby: 'value' : 'asc';
-            track trackByPublisher($index, publishName)
+            track publishName.key
           ) {
             @if (publishName.value) {
               <input
@@ -104,7 +104,7 @@
           appChipsAccordion
           #tagChips="chipsAccordion"
         >
-          @for (tag of availableTags(); track trackByTag($index, tag)) {
+          @for (tag of availableTags(); track tag) {
             <input
               type="checkbox"
               class="btn-check"
@@ -172,11 +172,7 @@
     </p>
 
     <div class="card-grid mb-4">
-      @for (
-        item of filteredAndSortedBooks() | paginate: config();
-        track trackByBook($index, item);
-        let i = $index
-      ) {
+      @for (item of filteredAndSortedBooks() | paginate: config(); track item.id; let i = $index) {
         <article class="tile item-card" data-testid="book-card">
           <span class="item-index"
             ><span class="visually-hidden">{{ 'books.itemLabel' | translate }} </span

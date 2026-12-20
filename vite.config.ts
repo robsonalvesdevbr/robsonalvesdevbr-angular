@@ -90,7 +90,6 @@ export default defineConfig({
     server: {
       deps: {
         inline: [
-          'zone.js',
           '@angular/core',
           '@angular/common',
           '@angular/platform-browser',

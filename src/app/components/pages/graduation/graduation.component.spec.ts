@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { GraduationComponent } from './graduation.component';
-import { provideZonelessChangeDetection } from '@angular/core';
+import { ApplicationRef, provideZonelessChangeDetection } from '@angular/core';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { LanguageService } from '@path-services/language.service';
@@ -15,7 +15,7 @@ describe('GraduationComponent', () => {
     }).compileComponents();
   });
 
-  it('should create the CourseComponent', () => {
+  it('should create the CourseComponent', async () => {
     const fixture = TestBed.createComponent(GraduationComponent);
     // Flush i18n requests
     const httpMock = TestBed.inject(HttpTestingController);
@@ -38,6 +38,7 @@ describe('GraduationComponent', () => {
         finalMessage: { line1: 'Be', line2: 'Welcome', line3: 'Always' }
       }
     });
+    await TestBed.inject(ApplicationRef).whenStable();
     // Ensure language and detect changes
     const lang = TestBed.inject(LanguageService);
     lang.setLanguage('pt-BR');
@@ -46,7 +47,7 @@ describe('GraduationComponent', () => {
     expect(app).toBeTruthy();
   });
 
-  it('should render titles', () => {
+  it('should render titles', async () => {
     const fixture = TestBed.createComponent(GraduationComponent);
     const httpMock = TestBed.inject(HttpTestingController);
     flushI18n(httpMock, {
@@ -62,6 +63,7 @@ describe('GraduationComponent', () => {
         quantity: '{{count}} courses',
       }
     });
+    await TestBed.inject(ApplicationRef).whenStable();
     const lang = TestBed.inject(LanguageService);
     lang.setLanguage('pt-BR');
     fixture.detectChanges();
@@ -85,10 +87,11 @@ describe('GraduationComponent', () => {
       },
     };
 
-    it('should render one graduation-card per graduation', () => {
+    it('should render one graduation-card per graduation', async () => {
       const fixture = TestBed.createComponent(GraduationComponent);
       const expected = TestBed.inject(DataService).getGraduations().length;
       flushI18n(TestBed.inject(HttpTestingController), i18n, i18n);
+      await TestBed.inject(ApplicationRef).whenStable();
       TestBed.inject(LanguageService).setLanguage('pt-BR');
       fixture.detectChanges();
 
@@ -98,7 +101,7 @@ describe('GraduationComponent', () => {
       expect(cards).toHaveLength(expected);
     });
 
-    it('should fall back to the default logo when the institution has none', () => {
+    it('should fall back to the default logo when the institution has none', async () => {
       TestBed.overrideProvider(DataService, {
         useValue: {
           getGraduations: () => [
@@ -115,6 +118,7 @@ describe('GraduationComponent', () => {
       });
       const fixture = TestBed.createComponent(GraduationComponent);
       flushI18n(TestBed.inject(HttpTestingController), i18n, i18n);
+      await TestBed.inject(ApplicationRef).whenStable();
       TestBed.inject(LanguageService).setLanguage('pt-BR');
       fixture.detectChanges();
 

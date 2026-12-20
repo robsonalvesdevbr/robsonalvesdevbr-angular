@@ -1,6 +1,6 @@
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { NavigationComponent } from './navigation.component';
-import { provideZonelessChangeDetection } from '@angular/core';
+import { ApplicationRef, provideZonelessChangeDetection } from '@angular/core';
 import { AnalyticsService } from '@path-services/analytics.service';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
@@ -33,6 +33,7 @@ describe('NavigationComponent', () => {
     // Flush i18n translation requests to enable TranslatePipe with PT-BR labels
     const httpMock = TestBed.inject(HttpTestingController);
 
+    TestBed.tick();
     const ptReq = httpMock.expectOne('/assets/i18n/pt-BR.json');
     ptReq.flush({
       navigation: {
@@ -64,6 +65,7 @@ describe('NavigationComponent', () => {
         skipToContent: 'Skip to content'
       }
     });
+    await TestBed.inject(ApplicationRef).whenStable();
 
   // Ensure PT-BR language for assertions
   const lang = TestBed.inject(LanguageService);
@@ -237,7 +239,7 @@ describe('NavigationComponent', () => {
   describe('Cleanup', () => {
     it('should cleanup resources on destroy', () => {
       spyOn(component['analyticsBatcher'], 'destroy');
-      component.ngOnDestroy();
+      fixture.destroy();
       expect(component['analyticsBatcher'].destroy).toHaveBeenCalled();
     });
   });

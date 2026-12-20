@@ -12,7 +12,6 @@ import { TranslatePipe } from '@path-pipes/translate.pipe';
 import { DataService } from '@path-services/data-service';
 import { PaginationService } from '@path-services/pagination.service';
 import { NgxPaginationModule } from 'ngx-pagination';
-import { IFormationCourse } from '@path-interfaces/IFormationCourse';
 import { absoluteItemIndex } from '@path-utils/catalog.utils';
 
 @Component({
@@ -40,10 +39,6 @@ export class FormationCourseComponent extends BasePageComponent {
   }
 
   onPageChange(number: number) {
-    this.config().currentPage = number;
-  }
-
-  trackByFormationCourse(index: number, item: IFormationCourse): string {
-    return item.id;
+    this.config.update((config) => ({ ...config, currentPage: number }));
   }
 }

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { DataService } from '@path-services/data-service';
 import { ContactComponent } from './contact.component';
-import { provideZonelessChangeDetection } from '@angular/core';
+import { ApplicationRef, provideZonelessChangeDetection } from '@angular/core';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { provideHttpClient, withXhr } from '@angular/common/http';
 
@@ -39,6 +39,7 @@ describe('ContactComponent', () => {
 
     const fixture = TestBed.createComponent(ContactComponent);
     const httpMock = TestBed.inject(HttpTestingController);
+    TestBed.tick();
     httpMock.expectOne('/assets/i18n/pt-BR.json').flush({
       contact: {
         title: 'Contato',
@@ -60,6 +61,7 @@ describe('ContactComponent', () => {
         sendEmail: 'Send email',
       }
     });
+    await TestBed.inject(ApplicationRef).whenStable();
     component = fixture.componentInstance;
     fixture.detectChanges();
     root = fixture.nativeElement as HTMLElement;

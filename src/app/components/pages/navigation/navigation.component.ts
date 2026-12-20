@@ -1,7 +1,6 @@
-import { Component, inject, OnDestroy, signal, afterNextRender } from '@angular/core';
+import { Component, inject, DestroyRef, signal, afterNextRender } from '@angular/core';
 import { NgOptimizedImage } from '@angular/common';
 import { BasePageComponent } from '@path-components/base-page/base-page.component';
-import { NgxPaginationModule } from 'ngx-pagination';
 import { AnalyticsService } from '@path-services/analytics.service';
 import { ElementCache, debounce, BatchProcessor, isReducedMotion } from '@path-utils/performance.utils';
 import { LanguageSwitcherComponent } from '@path-components/language-switcher/language-switcher.component';
@@ -11,11 +10,11 @@ import { firstIntersectingId } from '@path-utils/scroll-spy.utils';
 
 @Component({
   selector: 'app-navigation',
-  imports: [NgxPaginationModule, NgOptimizedImage, LanguageSwitcherComponent, ThemeToggleComponent, TranslatePipe],
+  imports: [NgOptimizedImage, LanguageSwitcherComponent, ThemeToggleComponent, TranslatePipe],
   templateUrl: './navigation.component.html',
   styleUrl: './navigation.component.scss',
 })
-export class NavigationComponent extends BasePageComponent implements OnDestroy {
+export class NavigationComponent extends BasePageComponent {
   private readonly analyticsService = inject(AnalyticsService);
 
   isMenuOpen = signal(false);
@@ -39,6 +38,13 @@ export class NavigationComponent extends BasePageComponent implements OnDestroy 
 
     afterNextRender(() => {
       this.setupScrollSpy();
+    });
+
+    inject(DestroyRef).onDestroy(() => {
+      this.analyticsBatcher.destroy();
+      this._scrollObserver?.disconnect();
+      this._scrollObserver = null;
+      ElementCache.clear();
     });
   }
 
@@ -121,11 +127,4 @@ export class NavigationComponent extends BasePageComponent implements OnDestroy 
   trilhasAnalitics = this.createNavigationHandler('trilhas');
   booksAnalitics = this.createNavigationHandler('books');
   contactAnalitics = this.createNavigationHandler('contact');
-
-  ngOnDestroy(): void {
-    this.analyticsBatcher.destroy();
-    this._scrollObserver?.disconnect();
-    this._scrollObserver = null;
-    ElementCache.clear();
-  }
 }

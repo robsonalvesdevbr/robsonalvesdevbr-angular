@@ -1,11 +1,12 @@
 import { DatePipe, LowerCasePipe, NgOptimizedImage } from '@angular/common';
 import {
   Component,
-  OnInit,
   inject,
   computed,
   signal,
   effect,
+  debounced,
+  untracked,
   WritableSignal,
 } from '@angular/core';
 import { ChipsAccordionDirective } from '@path-app/directives/chips-accordion.directive';
@@ -22,7 +23,6 @@ import { AnalyticsService } from '@path-services/analytics.service';
 import { CatalogFilterService } from '@path-services/catalog-filter.service';
 import { NgxPaginationModule } from 'ngx-pagination';
 import { ICourse } from '@path-interfaces/ICourse';
-import { debounce } from '@path-utils/performance.utils';
 import { absoluteItemIndex, toggleInSet } from '@path-utils/catalog.utils';
 
 @Component({
@@ -41,7 +41,7 @@ import { absoluteItemIndex, toggleInSet } from '@path-utils/catalog.utils';
   ],
   templateUrl: './course.component.html',
 })
-export class CourseComponent extends BasePageComponent implements OnInit {
+export class CourseComponent extends BasePageComponent {
   private readonly dataService = inject(DataService);
   private readonly analyticsService = inject(AnalyticsService);
   private readonly paginationService = inject(PaginationService);
@@ -52,35 +52,25 @@ export class CourseComponent extends BasePageComponent implements OnInit {
   institutionList = InstitutionEnum;
   InstitutionEnum = InstitutionEnum;
 
-  private readonly _tagsArray = signal<string[]>([]);
   coursesFilter: WritableSignal<Set<InstitutionEnum>> = signal<Set<InstitutionEnum>>(new Set<InstitutionEnum>());
   tagsFilter: WritableSignal<Set<string>> = signal<Set<string>>(new Set<string>());
   searchQuery = signal<string>('');
 
   config = this.paginationService.createPaginationConfig('coursesPag', 8);
 
-  private readonly debouncedTrackSearch = debounce((term: string, count: number) => {
-    if (term.length >= 2) {
-      this.analyticsService.trackSearch(term, 'courses', count);
-    }
-  }, 600);
-
   constructor() {
     super();
+    const search = debounced(
+      () => ({ term: this.searchQuery().trim(), count: this.filteredAndSortedCourses().length }),
+      600
+    );
     effect(() => {
-      const term = this.searchQuery().trim();
-      const count = this.filteredAndSortedCourses().length;
-      this.debouncedTrackSearch(term, count);
+      const { term, count } = search.value();
+      if (term.length >= 2) {
+        untracked(() => this.analyticsService.trackSearch(term, 'courses', count));
+      }
     });
   }
-
-  ngOnInit(): void {
-    this._tagsArray.set(
-      this.catalogFilterService.collectUniqueTags(this.allCourses(), (course) => course.tags)
-    );
-  }
-
-  tagsArray = this._tagsArray.asReadonly();
 
   // Sempre todas as tags: os filtros não dependem da página nem de outros filtros selecionados.
   availableTags = computed(() =>
@@ -110,12 +100,16 @@ export class CourseComponent extends BasePageComponent implements OnInit {
     });
   }
 
+  private goToPage(currentPage: number): void {
+    this.config.update((config) => ({ ...config, currentPage }));
+  }
+
   absoluteIndex(indexOnPage: number): number {
     return absoluteItemIndex(this.config(), indexOnPage);
   }
 
   onPageChange(number: number) {
-    this.config().currentPage = number;
+    this.goToPage(number);
     const totalPages = Math.ceil(this.filteredAndSortedCourses().length / this.config().itemsPerPage);
     this.analyticsService.trackPagination('courses', number, totalPages);
   }
@@ -126,14 +120,14 @@ export class CourseComponent extends BasePageComponent implements OnInit {
     this.coursesFilter.set(new Set<InstitutionEnum>());
     this.tagsFilter.set(new Set<string>());
     this.searchQuery.set('');
-    this.config().currentPage = 1;
+    this.goToPage(1);
   }
 
   removeTag(tag: string): void {
     const current = new Set(this.tagsFilter());
     current.delete(tag);
     this.tagsFilter.set(current);
-    this.config().currentPage = 1;
+    this.goToPage(1);
   }
 
   removeInstitution(institutionKey: string): void {
@@ -142,19 +136,7 @@ export class CourseComponent extends BasePageComponent implements OnInit {
     const current = new Set(this.coursesFilter());
     current.delete(institution);
     this.coursesFilter.set(current);
-    this.config().currentPage = 1;
-  }
-
-  trackByCourse(index: number, item: ICourse): string {
-    return item.id;
-  }
-
-  trackByInstitution(index: number, item: { key: string; value: string | number }): string {
-    return item.key;
-  }
-
-  trackByTag(index: number, tag: string): string {
-    return tag;
+    this.goToPage(1);
   }
 
   onClickIntitutionEvent(e: Event) {
@@ -172,7 +154,7 @@ export class CourseComponent extends BasePageComponent implements OnInit {
     this.coursesFilter.set(toggleInSet(this.coursesFilter(), institution));
 
 
-    this.config().currentPage = 1;
+    this.goToPage(1);
   }
 
   onClickTagEvent(e: Event) {
@@ -185,7 +167,7 @@ export class CourseComponent extends BasePageComponent implements OnInit {
     this.analyticsService.trackFilterTag(id, action, 'courses');
 
     this.tagsFilter.set(toggleInSet(this.tagsFilter(), id));
-    this.config().currentPage = 1;
+    this.goToPage(1);
   }
 
   onCertificateClick(courseName: string, institution: string) {

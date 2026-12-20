@@ -1,6 +1,5 @@
 import {
   Component,
-  OnInit,
   inject,
 } from '@angular/core';
 import { BasePageComponent } from '@path-components/base-page/base-page.component';
@@ -13,7 +12,7 @@ import { TranslatePipe } from '@path-pipes/translate.pipe';
   imports: [TranslatePipe],
   templateUrl: './about.component.html',
 })
-export class AboutComponent extends BasePageComponent implements OnInit {
+export class AboutComponent extends BasePageComponent {
   readonly timeline = [
     { key: 'instructor', icon: 'bi-mortarboard-fill' },
     { key: 'transition', icon: 'bi-code-slash' },
@@ -25,7 +24,8 @@ export class AboutComponent extends BasePageComponent implements OnInit {
   private readonly analyticsService = inject(AnalyticsService);
   private readonly seoService = inject(SeoService);
 
-  ngOnInit(): void {
+  constructor() {
+    super();
     this.seoService.setAboutPageSeo();
     this.seoService.generateBreadcrumbStructuredData();
     this.seoService.updatePageCanonical();
@@ -33,9 +33,5 @@ export class AboutComponent extends BasePageComponent implements OnInit {
 
   onSocialLinkClick(platform: string): void {
     this.analyticsService.trackSocialLinkClick(platform, 'about');
-  }
-
-  constructor() {
-    super();
   }
 }

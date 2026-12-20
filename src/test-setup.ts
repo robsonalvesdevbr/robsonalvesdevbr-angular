@@ -1,5 +1,3 @@
-import 'zone.js';
-import 'zone.js/testing';
 import './vitest-jasmine-shim';
 import { getTestBed } from '@angular/core/testing';
 import {
@@ -7,16 +5,7 @@ import {
   platformBrowserTesting,
 } from '@angular/platform-browser/testing';
 
-// Suprimir warning NG0914 (esperado em testes com Zone.js + zoneless)
-const originalConsoleWarn = console.warn;
-console.warn = (...args: unknown[]) => {
-  if (typeof args[0] === 'string' && args[0].includes('NG0914')) {
-    return; // Ignora warning NG0914
-  }
-  originalConsoleWarn.apply(console, args);
-};
-
-// Setup do ambiente de testes Angular (com Zone.js para TestBed)
+// Setup do ambiente de testes Angular (zoneless: sem zone.js, o TestBed já é zoneless por padrão)
 getTestBed().initTestEnvironment(
   BrowserTestingModule,
   platformBrowserTesting(),

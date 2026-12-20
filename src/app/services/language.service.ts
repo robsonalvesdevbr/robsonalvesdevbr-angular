@@ -1,6 +1,5 @@
-import { Service, signal, computed, effect, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { finalize } from 'rxjs';
+import { Service, Signal, signal, computed, effect } from '@angular/core';
+import { httpResource } from '@angular/common/http';
 
 export type Language = 'pt-BR' | 'en-US';
 export type NestedTranslations = { [key: string]: string | NestedTranslations };
@@ -14,10 +13,19 @@ export class LanguageService {
   // Signal para idioma atual
   currentLanguage = signal<Language>(this.getInitialLanguage());
 
-  // Signals para traduções carregadas
-  private ptBRTranslations = signal<TranslationKeys>({});
-  private enUSTranslations = signal<TranslationKeys>({});
-  private translationsReady = signal(false);
+  private readonly ptBRResource = httpResource<TranslationKeys>(() => '/assets/i18n/pt-BR.json');
+  private readonly enUSResource = httpResource<TranslationKeys>(() => '/assets/i18n/en-US.json');
+
+  // value() lança em estado de erro, por isso a guarda com hasValue()
+  private readonly ptBRTranslations = computed<TranslationKeys>(() =>
+    this.ptBRResource.hasValue() ? this.ptBRResource.value() : {}
+  );
+  private readonly enUSTranslations = computed<TranslationKeys>(() =>
+    this.enUSResource.hasValue() ? this.enUSResource.value() : {}
+  );
+  private readonly translationsReady = computed(
+    () => !this.ptBRResource.isLoading() && !this.enUSResource.isLoading()
+  );
 
   // Computed signal para traduções do idioma atual
   currentTranslations = computed(() => {
@@ -27,10 +35,9 @@ export class LanguageService {
       : this.enUSTranslations();
   });
 
-  private readonly http = inject(HttpClient);
-
   constructor() {
-    this.loadTranslations();
+    this.logLoadErrors('PT-BR', this.ptBRResource.error);
+    this.logLoadErrors('EN-US', this.enUSResource.error);
 
     // Effect para persistir mudanças
     effect(() => {
@@ -63,31 +70,11 @@ export class LanguageService {
     return this.DEFAULT_LANGUAGE;
   }
 
-  private loadTranslations(): void {
-    let pendingRequests = 2;
-
-    const markAsReady = () => {
-      pendingRequests -= 1;
-      if (pendingRequests === 0) {
-        this.translationsReady.set(true);
-      }
-    };
-
-    // Carrega PT-BR
-    this.http.get<TranslationKeys>('/assets/i18n/pt-BR.json')
-      .pipe(finalize(markAsReady))
-      .subscribe({
-        next: translations => this.ptBRTranslations.set(translations),
-        error: err => console.error('Error loading PT-BR translations:', err)
-      });
-
-    // Carrega EN-US
-    this.http.get<TranslationKeys>('/assets/i18n/en-US.json')
-      .pipe(finalize(markAsReady))
-      .subscribe({
-        next: translations => this.enUSTranslations.set(translations),
-        error: err => console.error('Error loading EN-US translations:', err)
-      });
+  private logLoadErrors(label: string, error: Signal<Error | undefined>): void {
+    effect(() => {
+      const err = error();
+      if (err) console.error(`Error loading ${label} translations:`, err);
+    });
   }
 
   setLanguage(lang: Language): void {

@@ -1,6 +1,5 @@
-import { Service, inject } from '@angular/core';
-import { Subject, interval } from 'rxjs';
-import { takeUntil } from 'rxjs/operators';
+import { DestroyRef, Service, inject } from '@angular/core';
+import { Subscription, interval } from 'rxjs';
 import { PerformanceMonitor, scheduleIdleWork } from '../utils/performance.utils';
 import { LoggerService } from './logger.service';
 import { heapSnapshot } from '../utils/heap.utils';
@@ -31,7 +30,11 @@ export class PerformanceMonitorService {
   private metrics: PerformanceMetric[] = [];
   private observer?: PerformanceObserver;
   private isMonitoring = false;
-  private readonly destroy$ = new Subject<void>();
+  private memoryPolling?: Subscription;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.destroy());
+  }
 
   startMonitoring(): void {
     if (this.isMonitoring || typeof window === 'undefined') return;
@@ -97,8 +100,7 @@ export class PerformanceMonitorService {
       };
 
       // Use RxJS interval with scheduleIdleWork for better performance
-      interval(60000) // Every minute
-        .pipe(takeUntil(this.destroy$))
+      this.memoryPolling = interval(60000) // Every minute
         .subscribe(() => {
           scheduleIdleWork(trackMemory, 5000);
         });
@@ -206,12 +208,11 @@ export class PerformanceMonitorService {
   stopMonitoring(): void {
     this.isMonitoring = false;
     this.observer?.disconnect();
-    this.destroy$.next();
+    this.memoryPolling?.unsubscribe();
   }
 
   destroy(): void {
     this.stopMonitoring();
     this.clearMetrics();
-    this.destroy$.complete();
   }
 }

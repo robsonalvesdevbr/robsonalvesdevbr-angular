@@ -96,7 +96,7 @@ pnpm run clean          # remove dist, cache, .angular
 - **DataTransformationService**: Transformações de dados complexas
 - **PaginationService**: Lógica de paginação centralizada
 - **SEOService**: Gerenciamento de meta tags e otimizações SEO
-- **LanguageService**: Gerenciamento de internacionalização (i18n)
+- **LanguageService**: Gerenciamento de internacionalização (i18n); os JSON são carregados com `httpResource`
 
 ### Path Aliases (tsconfig.json & vite.config.ts)
 ```typescript
@@ -118,6 +118,7 @@ pnpm run clean          # remove dist, cache, .angular
 
 ### Testing Setup
 - **Vitest:** usa jsdom, setup em `src/test-setup.ts`
+- **Testes zoneless (sem zone.js):** `httpResource` só dispara a requisição quando o effect roda (`TestBed.tick()` antes do `expectOne`/`match`) e entrega o valor de forma assíncrona (`await TestBed.inject(ApplicationRef).whenStable()` depois do `flush`). Não use `done()`; o Vitest rejeita
 - **Coverage exclusions:** test files, configs, main.ts, environments
 - **Playwright:** testes em `e2e/`, múltiplos browsers (chromium, firefox, mobile-chrome). Se o navegador não estiver instalado: `pnpm exec playwright install`
 - **E2E e `@defer`:** o conteúdo abaixo da dobra só entra no DOM depois de rolar; use `HomePage.loadDeferredContent()` (`e2e/pages/home.page.ts`) antes de localizar seções
@@ -164,6 +165,8 @@ pnpm run clean          # remove dist, cache, .angular
 
 - **Components:** OnPush é o padrão do Angular 22; não declarar `changeDetection` (só para optar por `Eager`)
 - **Signals:** usar input() para inputs de componentes (implementado em BasePageComponent)
+- **Debounce reativo:** `debounced()` do core (experimental no 22) na busca de Cursos/Livros
+- **Paginação:** `config.update(...)`, sem mutar `config().currentPage`
 - **Pipes:** standalone, pure quando possível
 - **Services:** `@Service()` (equivale a `providedIn: 'root'`)
 - **File naming:** dot-separated (ex: `data-service.ts`, `base-page.component.ts`)

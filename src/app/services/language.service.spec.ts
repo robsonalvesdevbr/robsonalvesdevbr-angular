@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideHttpClient, withXhr } from '@angular/common/http';
-import { provideZonelessChangeDetection } from '@angular/core';
+import { ApplicationRef, provideZonelessChangeDetection } from '@angular/core';
 import { LanguageService, Language, TranslationKeys } from './language.service';
 
 describe('LanguageService', () => {
@@ -18,7 +18,7 @@ describe('LanguageService', () => {
     navigation: { about: 'About' }
   };
 
-  beforeEach(() => {
+  beforeEach(async () => {
     localStorage.clear();
     Object.defineProperty(navigator, 'language', { value: 'zz', configurable: true, writable: true });
     Object.defineProperty(navigator, 'languages', { value: [], configurable: true, writable: true });
@@ -31,7 +31,8 @@ describe('LanguageService', () => {
     httpMock = TestBed.inject(HttpTestingController);
 
     // Helper to flush both translation requests
-    const flushTranslations = () => {
+    const flushTranslations = async () => {
+      TestBed.tick();
       const initialReqs = httpMock.match(req => req.url.includes('/assets/i18n/'));
       expect(initialReqs.length).toBe(2);
       for (const req of initialReqs) {
@@ -41,9 +42,10 @@ describe('LanguageService', () => {
           req.flush(mockEnUS);
         }
       }
+      await TestBed.inject(ApplicationRef).whenStable();
     };
 
-    flushTranslations();
+    await flushTranslations();
   });
 
   afterEach(() => {
@@ -102,7 +104,7 @@ describe('LanguageService', () => {
     expect(result).toBe('Sobre');
   });
 
-  it('should interpolate parameters', () => {
+  it('should interpolate parameters', async () => {
     // Reset and create a fresh testing module for this scenario
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
@@ -110,6 +112,7 @@ describe('LanguageService', () => {
     });
     const freshService = TestBed.inject(LanguageService);
     const freshHttpMock = TestBed.inject(HttpTestingController);
+    TestBed.tick();
     const reqs = freshHttpMock.match(req => req.url.includes('/assets/i18n/'));
     expect(reqs.length).toBe(2);
     for (const req of reqs) {
@@ -119,6 +122,7 @@ describe('LanguageService', () => {
         req.flush({});
       }
     }
+    await TestBed.inject(ApplicationRef).whenStable();
     const result = freshService.translate('greeting', { name: 'Robson' });
     expect(result).toBe('Olá, Robson!');
   });
@@ -129,7 +133,7 @@ describe('LanguageService', () => {
     expect(service.currentLanguage()).toBe(initialLang);
   });
 
-  it('should load language from localStorage on init', () => {
+  it('should load language from localStorage on init', async () => {
     localStorage.setItem('app-language', 'en-US');
 
     TestBed.resetTestingModule();
@@ -138,6 +142,7 @@ describe('LanguageService', () => {
     });
     const svc = TestBed.inject(LanguageService);
     const freshHttp = TestBed.inject(HttpTestingController);
+    TestBed.tick();
     const initReqs = freshHttp.match(req => req.url.includes('/assets/i18n/'));
     expect(initReqs.length).toBe(2);
     for (const req of initReqs) {
@@ -147,16 +152,18 @@ describe('LanguageService', () => {
         req.flush(mockEnUS);
       }
     }
+    await TestBed.inject(ApplicationRef).whenStable();
     expect(svc.currentLanguage()).toBe('en-US');
   });
 
-  it('should handle HTTP errors gracefully', () => {
+  it('should handle HTTP errors gracefully', async () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [LanguageService, provideZonelessChangeDetection(), provideHttpClient(withXhr()), provideHttpClientTesting()]
     });
     const errSvc = TestBed.inject(LanguageService);
     const freshHttp = TestBed.inject(HttpTestingController);
+    TestBed.tick();
     const errReqs = freshHttp.match(req => req.url.includes('/assets/i18n/'));
     expect(errReqs.length).toBe(2);
     for (const req of errReqs) {
@@ -166,7 +173,9 @@ describe('LanguageService', () => {
   });
 
   describe('browser language detection', () => {
-    function createFreshService(browserLang: string, browserLangs: string[] = []): LanguageService {
+    beforeEach(() => localStorage.clear());
+
+    async function createFreshService(browserLang: string, browserLangs: string[] = []): Promise<LanguageService> {
       Object.defineProperty(navigator, 'language', { value: browserLang, configurable: true, writable: true });
       Object.defineProperty(navigator, 'languages', { value: browserLangs, configurable: true, writable: true });
       TestBed.resetTestingModule();
@@ -175,45 +184,47 @@ describe('LanguageService', () => {
       });
       const svc = TestBed.inject(LanguageService);
       const freshHttp = TestBed.inject(HttpTestingController);
+      TestBed.tick();
       const reqs = freshHttp.match(req => req.url.includes('/assets/i18n/'));
       for (const req of reqs) {
         req.flush(req.request.url.endsWith('pt-BR.json') ? mockPtBR : mockEnUS);
       }
+      await TestBed.inject(ApplicationRef).whenStable();
       return svc;
     }
 
-    it('should detect pt-BR browser language', () => {
-      expect(createFreshService('pt-BR').currentLanguage()).toBe('pt-BR');
+    it('should detect pt-BR browser language', async () => {
+      expect((await createFreshService('pt-BR')).currentLanguage()).toBe('pt-BR');
     });
 
-    it('should detect pt base code as pt-BR', () => {
-      expect(createFreshService('pt').currentLanguage()).toBe('pt-BR');
+    it('should detect pt base code as pt-BR', async () => {
+      expect((await createFreshService('pt')).currentLanguage()).toBe('pt-BR');
     });
 
-    it('should detect en-US browser language', () => {
-      expect(createFreshService('en-US').currentLanguage()).toBe('en-US');
+    it('should detect en-US browser language', async () => {
+      expect((await createFreshService('en-US')).currentLanguage()).toBe('en-US');
     });
 
-    it('should detect en base code as en-US', () => {
-      expect(createFreshService('en').currentLanguage()).toBe('en-US');
+    it('should detect en base code as en-US', async () => {
+      expect((await createFreshService('en')).currentLanguage()).toBe('en-US');
     });
 
-    it('should fall back to pt-BR for unsupported browser language', () => {
-      expect(createFreshService('fr-FR').currentLanguage()).toBe('pt-BR');
+    it('should fall back to pt-BR for unsupported browser language', async () => {
+      expect((await createFreshService('fr-FR')).currentLanguage()).toBe('pt-BR');
     });
 
-    it('should use first match from navigator.languages list', () => {
-      expect(createFreshService('', ['en-US', 'pt-BR']).currentLanguage()).toBe('en-US');
+    it('should use first match from navigator.languages list', async () => {
+      expect((await createFreshService('', ['en-US', 'pt-BR'])).currentLanguage()).toBe('en-US');
     });
 
-    it('should prioritize localStorage over browser language', () => {
+    it('should prioritize localStorage over browser language', async () => {
       localStorage.setItem('app-language', 'en-US');
-      expect(createFreshService('pt-BR').currentLanguage()).toBe('en-US');
+      expect((await createFreshService('pt-BR')).currentLanguage()).toBe('en-US');
     });
   });
 
   describe('storage resilience', () => {
-    it('should not throw and should fall back to browser language when localStorage.getItem fails', () => {
+    it('should not throw and should fall back to browser language when localStorage.getItem fails', async () => {
       const getItemSpy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
         throw new Error('Storage disabled');
       });
@@ -221,6 +232,7 @@ describe('LanguageService', () => {
       Object.defineProperty(navigator, 'language', { value: 'en-US', configurable: true, writable: true });
       Object.defineProperty(navigator, 'languages', { value: [], configurable: true, writable: true });
 
+      localStorage.clear();
       TestBed.resetTestingModule();
       TestBed.configureTestingModule({
         providers: [LanguageService, provideZonelessChangeDetection(), provideHttpClient(withXhr()), provideHttpClientTesting()]
@@ -232,10 +244,12 @@ describe('LanguageService', () => {
       }).not.toThrow();
 
       const freshHttp = TestBed.inject(HttpTestingController);
+      TestBed.tick();
       const reqs = freshHttp.match(req => req.url.includes('/assets/i18n/'));
       for (const req of reqs) {
         req.flush(req.request.url.endsWith('pt-BR.json') ? mockPtBR : mockEnUS);
       }
+      await TestBed.inject(ApplicationRef).whenStable();
 
       expect(svc.currentLanguage()).toBe('en-US');
 

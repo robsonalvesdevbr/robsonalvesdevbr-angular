@@ -11,7 +11,7 @@ import { SortbyPipe } from '@path-pipes/sortby.pipe';
 import { DataService } from '@path-services/data-service';
 import { NgxPaginationModule } from 'ngx-pagination';
 import { FormationCourseComponent } from './formationcourse.component';
-import { provideZonelessChangeDetection } from '@angular/core';
+import { ApplicationRef, provideZonelessChangeDetection } from '@angular/core';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { provideHttpClient, withXhr } from '@angular/common/http';
 
@@ -80,6 +80,7 @@ describe('FormationCourseComponent', () => {
     fixture = TestBed.createComponent(FormationCourseComponent);
     const httpMock = TestBed.inject(HttpTestingController);
     // Minimal translation keys used in the template
+    TestBed.tick();
     httpMock.expectOne('/assets/i18n/pt-BR.json').flush({
       formationCourse: {
         title: 'Trilhas de Formação',
@@ -106,6 +107,7 @@ describe('FormationCourseComponent', () => {
         itemLabel: 'Unread messages'
       }
     });
+    await TestBed.inject(ApplicationRef).whenStable();
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

@@ -49,17 +49,16 @@ describe('EngagementTrackingService', () => {
       expect(service).toBeTruthy();
     });
 
-    it('should end time tracking and send analytics if time > 3s', (done) => {
+    it('should end time tracking and send analytics if time > 3s', async () => {
+      const now = vi.spyOn(performance, 'now').mockReturnValue(1_000);
       service.startTimeTracking('test-section');
+      now.mockReturnValue(6_000);
+      service.endTimeTracking('test-section');
 
-      setTimeout(() => {
-        service.endTimeTracking('test-section');
-
-        setTimeout(() => {
-          expect(analyticsService.trackTimeOnSection).toHaveBeenCalled();
-          done();
-        }, 500);
-      }, 10);
+      await vi.waitFor(() =>
+        expect(analyticsService.trackTimeOnSection).toHaveBeenCalledWith('test-section', 5)
+      );
+      now.mockRestore();
     });
 
     it('should not send analytics if time < 3s', () => {
@@ -86,16 +85,16 @@ describe('EngagementTrackingService', () => {
   });
 
   describe('Section View Tracking', () => {
-    it('should track section view via analytics service', (done) => {
+    it('should track section view via analytics service', () => new Promise<void>((done) => {
       service.trackSectionView('about');
 
       setTimeout(() => {
         expect(analyticsService.trackSectionView).toHaveBeenCalledWith('about');
         done();
       }, 500);
-    });
+    }));
 
-    it('should track all section types', (done) => {
+    it('should track all section types', () => new Promise<void>((done) => {
       const sections = ['about', 'graduation', 'courses', 'trilhas', 'books', 'contact'];
 
       sections.forEach(section => {
@@ -106,16 +105,16 @@ describe('EngagementTrackingService', () => {
         expect(analyticsService.trackSectionView).toHaveBeenCalled();
         done();
       }, 500);
-    });
+    }));
 
-    it('should not send duplicate gtag config call', (done) => {
+    it('should not send duplicate gtag config call', () => new Promise<void>((done) => {
       service.trackSectionView('about');
 
       setTimeout(() => {
         expect(analyticsService.trackSectionView).toHaveBeenCalledWith('about');
         done();
       }, 500);
-    });
+    }));
   });
 
   describe('Interaction Tracking', () => {
@@ -152,7 +151,7 @@ describe('EngagementTrackingService', () => {
       expect(service).toBeTruthy();
     });
 
-    it('should track scroll depth milestones with numeric value', (done) => {
+    it('should track scroll depth milestones with numeric value', () => new Promise<void>((done) => {
       service.initializeScrollTracking();
 
       Object.defineProperty(window, 'scrollY', { writable: true, value: 700 });
@@ -161,7 +160,7 @@ describe('EngagementTrackingService', () => {
       setTimeout(() => {
         done();
       }, 600);
-    });
+    }));
   });
 
   describe('Page Engagement Tracking', () => {
@@ -171,7 +170,7 @@ describe('EngagementTrackingService', () => {
       }).not.toThrow();
     });
 
-    it('should not track page_hidden or page_visible events', (done) => {
+    it('should not track page_hidden or page_visible events', () => new Promise<void>((done) => {
       service.trackPageEngagement();
 
       Object.defineProperty(document, 'hidden', { writable: true, value: true });
@@ -181,7 +180,7 @@ describe('EngagementTrackingService', () => {
         expect(analyticsService.trackSectionView).not.toHaveBeenCalled();
         done();
       }, 600);
-    });
+    }));
   });
 
   describe('Intersection Observer', () => {
@@ -272,7 +271,7 @@ describe('EngagementTrackingService', () => {
   });
 
   describe('Batch Processing', () => {
-    it('should batch analytics calls', (done) => {
+    it('should batch analytics calls', () => new Promise<void>((done) => {
       service.trackSectionView('about');
       service.trackSectionView('courses');
       service.trackSectionView('books');
@@ -281,7 +280,7 @@ describe('EngagementTrackingService', () => {
         expect(analyticsService.trackSectionView).toHaveBeenCalled();
         done();
       }, 600);
-    });
+    }));
   });
 
   describe('Edge Cases', () => {
@@ -309,7 +308,7 @@ describe('EngagementTrackingService', () => {
   });
 
   describe('Hash Navigation', () => {
-    it('should handle hash changes', (done) => {
+    it('should handle hash changes', () => new Promise<void>((done) => {
       class MockIntersectionObserver {
         observe = vi.fn();
         unobserve = vi.fn();
@@ -326,7 +325,7 @@ describe('EngagementTrackingService', () => {
       setTimeout(() => {
         done();
       }, 200);
-    });
+    }));
   });
 
   describe('Performance', () => {
@@ -340,7 +339,7 @@ describe('EngagementTrackingService', () => {
       expect(service).toBeTruthy();
     });
 
-    it('should use requestIdleCallback when available', (done) => {
+    it('should use requestIdleCallback when available', () => new Promise<void>((done) => {
       const originalRIC = (window as any).requestIdleCallback;
       (window as any).requestIdleCallback = (cb: () => void) => setTimeout(cb, 0);
 
@@ -350,7 +349,7 @@ describe('EngagementTrackingService', () => {
         (window as any).requestIdleCallback = originalRIC;
         done();
       }, 100);
-    });
+    }));
   });
 
   describe('section change', () => {

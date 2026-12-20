@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideZonelessChangeDetection, DOCUMENT } from '@angular/core';
+import { ApplicationRef, provideZonelessChangeDetection, DOCUMENT } from '@angular/core';
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Meta, Title } from '@angular/platform-browser';
@@ -360,18 +360,19 @@ describe('SeoService', () => {
       }
     };
 
-    it('should apply translated meta tags after translations load', () => {
+    it('should apply translated meta tags after translations load', async () => {
       const httpMock = TestBed.inject(HttpTestingController);
       const setTitleSpy = vi.spyOn(titleService, 'setTitle');
 
       service.setAboutPageSeo();
       flushI18n(httpMock, metaTranslations.pt, metaTranslations.en);
+      await TestBed.inject(ApplicationRef).whenStable();
       TestBed.tick();
 
       expect(setTitleSpy).toHaveBeenCalledWith('Título PT');
     });
 
-    it('should update meta tags when language changes', () => {
+    it('should update meta tags when language changes', async () => {
       const httpMock = TestBed.inject(HttpTestingController);
       const languageService = TestBed.inject(LanguageService);
       const setTitleSpy = vi.spyOn(titleService, 'setTitle');
@@ -379,6 +380,7 @@ describe('SeoService', () => {
 
       service.setAboutPageSeo();
       flushI18n(httpMock, metaTranslations.pt, metaTranslations.en);
+      await TestBed.inject(ApplicationRef).whenStable();
       TestBed.tick();
 
       languageService.setLanguage('en-US');
@@ -395,11 +397,12 @@ describe('SeoService', () => {
       });
     });
 
-    it('should not touch meta tags before setAboutPageSeo is called', () => {
+    it('should not touch meta tags before setAboutPageSeo is called', async () => {
       const httpMock = TestBed.inject(HttpTestingController);
       const setTitleSpy = vi.spyOn(titleService, 'setTitle');
 
       flushI18n(httpMock, metaTranslations.pt, metaTranslations.en);
+      await TestBed.inject(ApplicationRef).whenStable();
       TestBed.tick();
 
       expect(setTitleSpy).not.toHaveBeenCalled();

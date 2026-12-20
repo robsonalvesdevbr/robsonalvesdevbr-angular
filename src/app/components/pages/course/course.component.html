@@ -46,10 +46,7 @@
           appChipsAccordion
           #institutionChips="chipsAccordion"
         >
-          @for (
-            institution of institutionList | enumToArray;
-            track trackByInstitution($index, institution)
-          ) {
+          @for (institution of institutionList | enumToArray; track institution.key) {
             @if (institution.value) {
               <input
                 type="checkbox"
@@ -108,7 +105,7 @@
           appChipsAccordion
           #tagChips="chipsAccordion"
         >
-          @for (tag of availableTags(); track trackByTag($index, tag)) {
+          @for (tag of availableTags(); track tag) {
             <input
               type="checkbox"
               class="btn-check"
@@ -178,7 +175,7 @@
     <div class="card-grid mb-4">
       @for (
         item of filteredAndSortedCourses() | paginate: config();
-        track trackByCourse($index, item);
+        track item.id;
         let i = $index
       ) {
         <article class="tile item-card" data-testid="course-card">

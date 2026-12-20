@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideZonelessChangeDetection } from '@angular/core';
+import { ApplicationRef, provideZonelessChangeDetection } from '@angular/core';
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { LanguageService } from '@path-services/language.service';
@@ -14,15 +14,17 @@ describe('SkillsComponent', () => {
     }).compileComponents();
   });
 
-  it('should render one tile per skill group with translated titles', () => {
+  it('should render one tile per skill group with translated titles', async () => {
     const fixture = TestBed.createComponent(SkillsComponent);
     const groups = TestBed.inject(DataService).getSkillGroups();
     const httpMock = TestBed.inject(HttpTestingController);
     const groupTitles = Object.fromEntries(groups.map(g => [g.id, `Grupo ${g.id}`]));
+    TestBed.tick();
     httpMock.expectOne('/assets/i18n/pt-BR.json').flush({
       skills: { title: 'Skills', subtitle: 'Sub', groups: groupTitles },
     });
     httpMock.expectOne('/assets/i18n/en-US.json').flush({ skills: {} });
+    await TestBed.inject(ApplicationRef).whenStable();
     TestBed.inject(LanguageService).setLanguage('pt-BR');
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;

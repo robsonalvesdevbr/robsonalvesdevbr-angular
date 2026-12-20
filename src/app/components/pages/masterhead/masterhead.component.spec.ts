@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { MasterheadComponent } from './masterhead.component';
-import { provideZonelessChangeDetection } from '@angular/core';
+import { ApplicationRef, provideZonelessChangeDetection } from '@angular/core';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { LanguageService } from '@path-services/language.service';
@@ -19,9 +19,10 @@ describe('MasterheadComponent', () => {
     expect(app).toBeTruthy();
   });
 
-  it('should render identity and call-to-action links', () => {
+  it('should render identity and call-to-action links', async () => {
     const fixture = TestBed.createComponent(MasterheadComponent);
     const httpMock = TestBed.inject(HttpTestingController);
+    TestBed.tick();
     httpMock.expectOne('/assets/i18n/pt-BR.json').flush({
       contact: { photoAlt: 'Foto de perfil' },
       masterhead: {
@@ -33,6 +34,7 @@ describe('MasterheadComponent', () => {
       },
     });
     httpMock.expectOne('/assets/i18n/en-US.json').flush({ masterhead: {} });
+    await TestBed.inject(ApplicationRef).whenStable();
     const lang = TestBed.inject(LanguageService);
     lang.setLanguage('pt-BR');
     fixture.detectChanges();
@@ -57,9 +59,10 @@ describe('MasterheadComponent', () => {
     expect(resume?.textContent?.trim()).toBe('Currículo');
   });
 
-  it('should render the portrait and one stat tile per computed metric', () => {
+  it('should render the portrait and one stat tile per computed metric', async () => {
     const fixture = TestBed.createComponent(MasterheadComponent);
     const httpMock = TestBed.inject(HttpTestingController);
+    TestBed.tick();
     httpMock.expectOne('/assets/i18n/pt-BR.json').flush({
       contact: { photoAlt: 'Foto de perfil' },
       masterhead: {
@@ -67,6 +70,7 @@ describe('MasterheadComponent', () => {
       },
     });
     httpMock.expectOne('/assets/i18n/en-US.json').flush({ masterhead: {} });
+    await TestBed.inject(ApplicationRef).whenStable();
     TestBed.inject(LanguageService).setLanguage('pt-BR');
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
@@ -85,11 +89,13 @@ describe('MasterheadComponent', () => {
     expect(photo?.getAttribute('alt')).toBe('Foto de perfil');
   });
 
-  it('should expose the main-content landmark target used by the skip link', () => {
+  it('should expose the main-content landmark target used by the skip link', async () => {
     const fixture = TestBed.createComponent(MasterheadComponent);
     const httpMock = TestBed.inject(HttpTestingController);
+    TestBed.tick();
     httpMock.expectOne('/assets/i18n/pt-BR.json').flush({});
     httpMock.expectOne('/assets/i18n/en-US.json').flush({});
+    await TestBed.inject(ApplicationRef).whenStable();
     fixture.detectChanges();
 
     const target = (fixture.nativeElement as HTMLElement).querySelector('header#main-content');

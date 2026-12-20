@@ -1,3 +1,4 @@
+import { AnalyticsService } from '@path-services/analytics.service';
 import { CommonModule } from '@angular/common';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -11,7 +12,7 @@ import { SortbyPipe } from '@path-pipes/sortby.pipe';
 import { DataService } from '@path-services/data-service';
 import { NgxPaginationModule } from 'ngx-pagination';
 import { BookComponent } from './book.component';
-import { provideZonelessChangeDetection } from '@angular/core';
+import { ApplicationRef, provideZonelessChangeDetection } from '@angular/core';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { LanguageService } from '@path-services/language.service';
@@ -84,6 +85,7 @@ describe('BookComponent', () => {
     component = fixture.componentInstance;
     // Flush i18n translation requests minimally so TranslatePipe renders
     const httpMock = TestBed.inject(HttpTestingController);
+    TestBed.tick();
     httpMock.expectOne('/assets/i18n/pt-BR.json').flush({
       books: {
         title: 'Leituras', subtitle: 'Subtítulo', quantity: '{{count}} livros',
@@ -95,9 +97,10 @@ describe('BookComponent', () => {
       }
     });
     httpMock.expectOne('/assets/i18n/en-US.json').flush({ books: { title: 'Books' } });
+    await TestBed.inject(ApplicationRef).whenStable();
     const lang = TestBed.inject(LanguageService);
     lang.setLanguage('pt-BR');
-    fixture.detectChanges(); // Ensure ngOnInit is called
+    fixture.detectChanges();
   });
 
   it('should create', () => {
@@ -105,7 +108,7 @@ describe('BookComponent', () => {
   });
 
   it('should return sorted tags', () => {
-    const sortedTags = component.tagsArray();
+    const sortedTags = component.availableTags();
     expect(sortedTags).toEqual(['csharp', 'dotnet', 'javascript', 'software-development']);
   });
 
@@ -118,6 +121,38 @@ describe('BookComponent', () => {
   it('should change page on onPageChange', () => {
     component.onPageChange(3);
     expect(component.config().currentPage).toBe(3);
+  });
+
+  it('should track the search only once, after the typing pauses', async () => {
+    const track = vi.spyOn(TestBed.inject(AnalyticsService), 'trackSearch');
+    vi.useFakeTimers();
+    try {
+      for (const term of ['a', 'as', 'asp']) {
+        component.searchQuery.set(term);
+        TestBed.tick();
+        await vi.advanceTimersByTimeAsync(100);
+      }
+      expect(track).not.toHaveBeenCalled();
+
+      await vi.advanceTimersByTimeAsync(600);
+      TestBed.tick();
+      expect(track).toHaveBeenCalledTimes(1);
+      expect(track).toHaveBeenCalledWith('asp', 'books', expect.any(Number));
+
+      // com o debounce pendente, o termo anterior não pode ser rastreado de novo
+      component.searchQuery.set('aspnet');
+      TestBed.tick();
+      await vi.advanceTimersByTimeAsync(100);
+      TestBed.tick();
+      expect(track).toHaveBeenCalledTimes(1);
+
+      await vi.advanceTimersByTimeAsync(600);
+      TestBed.tick();
+      expect(track).toHaveBeenCalledTimes(2);
+      expect(track).toHaveBeenLastCalledWith('aspnet', 'books', expect.any(Number));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('should clear filters', () => {
@@ -200,7 +235,7 @@ describe('BookComponent', () => {
       component.publishNameFilter.set(new Set([PublishNameEnum.AltaBooks]));
       fixture.detectChanges();
 
-      expect(component.availableTags()).toEqual(component.tagsArray());
+      expect(component.availableTags()).toEqual(['csharp', 'dotnet', 'javascript', 'software-development']);
       expect(renderedTags()).toEqual(before);
     });
   });

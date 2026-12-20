@@ -1,3 +1,4 @@
+import { AnalyticsService } from '@path-services/analytics.service';
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -6,7 +7,7 @@ import { InstitutionEnum } from '@path-app/models/InstitutionEnum';
 import { CourseTagEnum } from '@path-app/models/CourseTagEnum';
 import { DataService } from '@path-services/data-service';
 import { CourseComponent } from './course.component';
-import { provideZonelessChangeDetection } from '@angular/core';
+import { ApplicationRef, provideZonelessChangeDetection } from '@angular/core';
 
 describe('CourseComponent', () => {
   let component: CourseComponent;
@@ -54,6 +55,7 @@ describe('CourseComponent', () => {
     component = fixture.componentInstance;
     // Flush i18n translations minimally to avoid warnings
     const httpMock = TestBed.inject(HttpTestingController);
+    TestBed.tick();
     httpMock.expectOne('/assets/i18n/pt-BR.json').flush({
       courses: {
         title: 'Cursos',
@@ -73,6 +75,7 @@ describe('CourseComponent', () => {
       }
     });
     httpMock.expectOne('/assets/i18n/en-US.json').flush({ courses: { title: 'Courses' } });
+    await TestBed.inject(ApplicationRef).whenStable();
     // Set language and detect changes
     const { LanguageService } = await import('@path-services/language.service');
     const lang = TestBed.inject(LanguageService);
@@ -84,21 +87,8 @@ describe('CourseComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  // it('should initialize courseList and tags on ngOnInit', () => {
-  //   component.ngOnInit()
-  //   expect(component.courseList().size).toBe(2)
-  //   expect(component.tags().size).toBe(3)
-  // })
-
-  // it('should return sorted course list', () => {
-  //   component.ngOnInit()
-  //   const courseList = component.getCourseList()
-  //   expect(courseList).toEqual(['Alura', 'Udemy'])
-  // })
-
   it('should return sorted tags', () => {
-    component.ngOnInit();
-    const tags = component.tagsArray();
+    const tags = component.availableTags();
     expect(tags).toEqual(['artificial-intelligence', 'copilot', 'github']);
   });
 
@@ -112,6 +102,38 @@ describe('CourseComponent', () => {
   it('should change page on onPageChange', () => {
     component.onPageChange(2);
     expect(component.config().currentPage).toBe(2);
+  });
+
+  it('should track the search only once, after the typing pauses', async () => {
+    const track = vi.spyOn(TestBed.inject(AnalyticsService), 'trackSearch');
+    vi.useFakeTimers();
+    try {
+      for (const term of ['a', 'as', 'asp']) {
+        component.searchQuery.set(term);
+        TestBed.tick();
+        await vi.advanceTimersByTimeAsync(100);
+      }
+      expect(track).not.toHaveBeenCalled();
+
+      await vi.advanceTimersByTimeAsync(600);
+      TestBed.tick();
+      expect(track).toHaveBeenCalledTimes(1);
+      expect(track).toHaveBeenCalledWith('asp', 'courses', expect.any(Number));
+
+      // com o debounce pendente, o termo anterior não pode ser rastreado de novo
+      component.searchQuery.set('aspnet');
+      TestBed.tick();
+      await vi.advanceTimersByTimeAsync(100);
+      TestBed.tick();
+      expect(track).toHaveBeenCalledTimes(1);
+
+      await vi.advanceTimersByTimeAsync(600);
+      TestBed.tick();
+      expect(track).toHaveBeenCalledTimes(2);
+      expect(track).toHaveBeenLastCalledWith('aspnet', 'courses', expect.any(Number));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('should clear filters', () => {

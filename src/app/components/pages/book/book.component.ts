@@ -1,11 +1,12 @@
 import { LowerCasePipe, NgOptimizedImage } from '@angular/common';
 import {
   Component,
-  OnInit,
   inject,
   computed,
   signal,
   effect,
+  debounced,
+  untracked,
   WritableSignal,
 } from '@angular/core';
 import { ChipsAccordionDirective } from '@path-app/directives/chips-accordion.directive';
@@ -22,7 +23,6 @@ import { CatalogFilterService } from '@path-services/catalog-filter.service';
 import { NgxPaginationModule } from 'ngx-pagination';
 import { EnumToArrayPipe } from '@path-pipes/enum-to-array.pipe';
 import { IBook } from '@path-interfaces/IBook';
-import { debounce } from '@path-utils/performance.utils';
 import { getPublisherLogo } from '@path-data/PublisherLogo';
 import { absoluteItemIndex, toggleInSet } from '@path-utils/catalog.utils';
 
@@ -41,7 +41,7 @@ import { absoluteItemIndex, toggleInSet } from '@path-utils/catalog.utils';
   ],
   templateUrl: './book.component.html',
 })
-export class BookComponent extends BasePageComponent implements OnInit {
+export class BookComponent extends BasePageComponent {
   private readonly dataService = inject(DataService);
   private readonly analyticsService = inject(AnalyticsService);
   private readonly paginationService = inject(PaginationService);
@@ -51,33 +51,25 @@ export class BookComponent extends BasePageComponent implements OnInit {
   publishNameList = PublishNameEnum;
   PublishNameEnum = PublishNameEnum;
 
-  private readonly _tagsArray = signal<string[]>([]);
   publishNameFilter: WritableSignal<Set<PublishNameEnum>> = signal<Set<PublishNameEnum>>(new Set<PublishNameEnum>());
   tagsFilter: WritableSignal<Set<string>> = signal<Set<string>>(new Set<string>());
   searchQuery = signal<string>('');
 
   config = this.paginationService.createPaginationConfig('booksPag', 8);
 
-  private readonly debouncedTrackSearch = debounce((term: string, count: number) => {
-    if (term.length >= 2) {
-      this.analyticsService.trackSearch(term, 'books', count);
-    }
-  }, 600);
-
   constructor() {
     super();
+    const search = debounced(
+      () => ({ term: this.searchQuery().trim(), count: this.filteredAndSortedBooks().length }),
+      600
+    );
     effect(() => {
-      const term = this.searchQuery().trim();
-      const count = this.filteredAndSortedBooks().length;
-      this.debouncedTrackSearch(term, count);
+      const { term, count } = search.value();
+      if (term.length >= 2) {
+        untracked(() => this.analyticsService.trackSearch(term, 'books', count));
+      }
     });
   }
-
-  ngOnInit(): void {
-    this._tagsArray.set(this.catalogFilterService.collectUniqueTags(this.allBooks(), (book) => book.tags));
-  }
-
-  tagsArray = this._tagsArray.asReadonly();
 
   // Sempre todas as tags: os filtros não dependem da página nem de outros filtros selecionados.
   availableTags = computed(() =>
@@ -113,12 +105,16 @@ export class BookComponent extends BasePageComponent implements OnInit {
     });
   }
 
+  private goToPage(currentPage: number): void {
+    this.config.update((config) => ({ ...config, currentPage }));
+  }
+
   absoluteIndex(indexOnPage: number): number {
     return absoluteItemIndex(this.config(), indexOnPage);
   }
 
   onPageChange(number: number) {
-    this.config().currentPage = number;
+    this.goToPage(number);
     const totalPages = Math.ceil(this.filteredAndSortedBooks().length / this.config().itemsPerPage);
     this.analyticsService.trackPagination('books', number, totalPages);
   }
@@ -129,14 +125,14 @@ export class BookComponent extends BasePageComponent implements OnInit {
     this.publishNameFilter.set(new Set<PublishNameEnum>());
     this.tagsFilter.set(new Set<string>());
     this.searchQuery.set('');
-    this.config().currentPage = 1;
+    this.goToPage(1);
   }
 
   removeTag(tag: string): void {
     const current = new Set(this.tagsFilter());
     current.delete(tag);
     this.tagsFilter.set(current);
-    this.config().currentPage = 1;
+    this.goToPage(1);
   }
 
   removePublisher(publisherKey: string): void {
@@ -145,7 +141,7 @@ export class BookComponent extends BasePageComponent implements OnInit {
     const current = new Set(this.publishNameFilter());
     current.delete(publisher);
     this.publishNameFilter.set(current);
-    this.config().currentPage = 1;
+    this.goToPage(1);
   }
 
   onClickIntitutionEvent(e: Event) {
@@ -163,7 +159,7 @@ export class BookComponent extends BasePageComponent implements OnInit {
     this.publishNameFilter.set(toggleInSet(this.publishNameFilter(), publishName));
 
 
-    this.config().currentPage = 1;
+    this.goToPage(1);
   }
 
   onClickTagEvent(e: Event) {
@@ -176,7 +172,7 @@ export class BookComponent extends BasePageComponent implements OnInit {
     this.analyticsService.trackFilterTag(id, action, 'books');
 
     this.tagsFilter.set(toggleInSet(this.tagsFilter(), id));
-    this.config().currentPage = 1;
+    this.goToPage(1);
   }
 
   onBookUrlClick(bookTitle: string, publishName: string) {
@@ -186,18 +182,6 @@ export class BookComponent extends BasePageComponent implements OnInit {
   isPublisherSelected(publisherKey: string): boolean {
     const publisher = PublishNameEnum[publisherKey as keyof typeof PublishNameEnum];
     return this.publishNameFilter().has(publisher);
-  }
-
-  trackByBook(index: number, item: IBook): string {
-    return item.id;
-  }
-
-  trackByPublisher(index: number, item: { key: string; value: string | number }): string {
-    return item.key;
-  }
-
-  trackByTag(index: number, tag: string): string {
-    return tag;
   }
 
   readonly getPublisherLogo = getPublisherLogo;

@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { AboutComponent } from './about.component';
-import { provideZonelessChangeDetection } from '@angular/core';
+import { ApplicationRef, provideZonelessChangeDetection } from '@angular/core';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { LanguageService } from '@path-services/language.service';
@@ -14,7 +14,7 @@ describe('AboutComponent', () => {
     }).compileComponents();
   });
 
-  it('should create the AboutComponent', () => {
+  it('should create the AboutComponent', async () => {
     const fixture = TestBed.createComponent(AboutComponent);
     const httpMock = TestBed.inject(HttpTestingController);
     flushI18n(httpMock, {
@@ -22,6 +22,7 @@ describe('AboutComponent', () => {
     }, {
       about: { title: 'About', subtitle: ' Learn about my 23+ year professional journey ' }
     });
+    await TestBed.inject(ApplicationRef).whenStable();
     const lang = TestBed.inject(LanguageService);
     lang.setLanguage('pt-BR');
     fixture.detectChanges();
@@ -29,7 +30,7 @@ describe('AboutComponent', () => {
     expect(app).toBeTruthy();
   });
 
-  it('should render title', () => {
+  it('should render title', async () => {
     const fixture = TestBed.createComponent(AboutComponent);
     const httpMock = TestBed.inject(HttpTestingController);
     flushI18n(httpMock, {
@@ -37,6 +38,7 @@ describe('AboutComponent', () => {
     }, {
       about: { title: 'About', subtitle: ' Learn about my 23+ year professional journey ' }
     });
+    await TestBed.inject(ApplicationRef).whenStable();
     const lang = TestBed.inject(LanguageService);
     lang.setLanguage('pt-BR');
     fixture.detectChanges();
@@ -47,7 +49,7 @@ describe('AboutComponent', () => {
     expect(text).toBe('Conheça minha trajetória profissional de 23+ anos');
   });
 
-  it('should render one bento timeline item per career stage and the experience highlight', () => {
+  it('should render one bento timeline item per career stage and the experience highlight', async () => {
     const fixture = TestBed.createComponent(AboutComponent);
     const httpMock = TestBed.inject(HttpTestingController);
     const stage = (name: string) => ({
@@ -69,6 +71,7 @@ describe('AboutComponent', () => {
         },
       },
     });
+    await TestBed.inject(ApplicationRef).whenStable();
     TestBed.inject(LanguageService).setLanguage('pt-BR');
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;

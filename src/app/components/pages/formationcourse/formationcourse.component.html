@@ -13,7 +13,7 @@
     <div class="card-grid mb-4">
       @for (
         course of formationCourses() | sortby: 'conclusion' : 'desc' | paginate: config();
-        track trackByFormationCourse($index, course);
+        track course.id;
         let i = $index
       ) {
         <article class="tile item-card" data-testid="formation-card">

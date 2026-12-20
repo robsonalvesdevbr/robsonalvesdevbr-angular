@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideZonelessChangeDetection } from '@angular/core';
+import { ApplicationRef, provideZonelessChangeDetection } from '@angular/core';
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { LoadingComponent } from './loading.component';
@@ -22,8 +22,10 @@ describe('LoadingComponent', () => {
     const httpMock = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
 
+    TestBed.tick();
     httpMock.expectOne('/assets/i18n/pt-BR.json').flush(i18nFlush);
     httpMock.expectOne('/assets/i18n/en-US.json').flush(i18nFlush);
+    await TestBed.inject(ApplicationRef).whenStable();
 
     fixture.detectChanges();
     await fixture.whenStable();

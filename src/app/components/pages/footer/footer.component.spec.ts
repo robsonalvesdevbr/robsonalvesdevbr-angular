@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { FooterComponent } from './footer.component';
-import { provideZonelessChangeDetection } from '@angular/core';
+import { ApplicationRef, provideZonelessChangeDetection } from '@angular/core';
 import { LanguageService } from '@path-services/language.service';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { provideHttpClient, withXhr } from '@angular/common/http';
@@ -19,10 +19,11 @@ describe('FooterComponent', () => {
     expect(app).toBeTruthy();
   });
 
-  it('should render titles', () => {
+  it('should render titles', async () => {
     const fixture = TestBed.createComponent(FooterComponent);
     const httpMock = TestBed.inject(HttpTestingController);
     // Provide minimal i18n maps so TranslatePipe renders strings
+    TestBed.tick();
     httpMock.expectOne('/assets/i18n/pt-BR.json').flush({
       footer: {
         copyright: 'Todos os direitos reservados',
@@ -37,6 +38,7 @@ describe('FooterComponent', () => {
         sourceCode: 'Source code'
       }
     });
+    await TestBed.inject(ApplicationRef).whenStable();
   // Set language to EN to match expectation
   const langService = TestBed.inject(LanguageService);
   langService.setLanguage('en-US');
@@ -47,12 +49,14 @@ describe('FooterComponent', () => {
     );
   });
 
-  it('should render the copyright and two external links that open safely', () => {
+  it('should render the copyright and two external links that open safely', async () => {
     const fixture = TestBed.createComponent(FooterComponent);
     const httpMock = TestBed.inject(HttpTestingController);
     const copy = { footer: { copyright: 'Direitos {{year}}', pageTemplate: 'Template', sourceCode: 'Código' } };
+    TestBed.tick();
     httpMock.expectOne('/assets/i18n/pt-BR.json').flush(copy);
     httpMock.expectOne('/assets/i18n/en-US.json').flush(copy);
+    await TestBed.inject(ApplicationRef).whenStable();
     TestBed.inject(LanguageService).setLanguage('pt-BR');
     fixture.detectChanges();
     const footer = (fixture.nativeElement as HTMLElement).querySelector('footer.site-footer');
