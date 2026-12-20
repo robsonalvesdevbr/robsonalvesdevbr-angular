@@ -100,6 +100,16 @@ const TAG_LABELS: Record<string, string> = {
   'git-github': 'Git & GitHub',
   'fullstack': 'Full-Stack',
   'networking': 'Networking',
+  'software-architecture': 'Software Architecture',
+  'functional-programming': 'Functional Programming',
+  'system-design': 'System Design',
+  'identity-access-management': 'IAM',
+  'ux': 'UX',
+  'oracle': 'Oracle',
+  'clojure': 'Clojure',
+  'startup': 'Startup',
+  'career': 'Career',
+  'software-teams': 'Software Teams',
 };
 
 export function slugToLabel(slug: string): string {

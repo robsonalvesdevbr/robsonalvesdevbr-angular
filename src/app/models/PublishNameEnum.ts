@@ -14,4 +14,6 @@ export enum PublishNameEnum {
   PortfolioPenguin = 'Portfolio Penguin',
   DCComics = 'DC Comics',
   Independente = 'Independente',
+  LinuxTips = 'LINUXtips',
+  Gente = 'Gente',
 }
